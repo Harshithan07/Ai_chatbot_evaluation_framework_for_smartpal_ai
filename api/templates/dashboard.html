@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>SmartPAL KPI Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body style="font-family: Arial, sans-serif; margin: 20px;">
+
+    <h1>SmartPAL KPI Dashboard</h1>
+    <p>This view shows the computed KPIs for a single week from your evaluation engine.</p>
+
+    <hr>
+
+    <!-- 1) Summary table of all metrics -->
+    <h2>Metric Summary</h2>
+    <table id="metric-table" border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse;">
+        <thead>
+        <tr>
+            <th>Metric Name</th>
+            <th>Value</th>
+        </tr>
+        </thead>
+        <tbody>
+        <!-- Filled by JavaScript -->
+        </tbody>
+    </table>
+
+    <hr>
+
+    <!-- 2) Percentage metrics (bar chart) -->
+    <h2>Percentage Metrics</h2>
+    <p>These metrics are naturally percentages.</p>
+    <canvas id="percentMetricsChart" width="600" height="200"></canvas>
+
+    <!-- 3) Conversation quality & behavior metrics (bar chart) -->
+    <h2>Conversation Behavior Metrics</h2>
+    <p>These metrics are about length and session behavior.</p>
+    <canvas id="behaviorMetricsChart" width="600" height="200"></canvas>
+
+    <!-- 4) QA similarity (single metric) -->
+    <h2>QA Similarity</h2>
+    <p>Average semantic similarity between question and bot reply.</p>
+    <canvas id="qaSimilarityChart" width="400" height="200"></canvas>
+
+    <script>
+        async function loadDashboard() {
+            const response = await fetch("/metrics");
+            const data = await response.json();
+
+            // Helper to get a metric object by name
+            const getMetric = (name) => data.find(m => m.metric_name === name) || null;
+            const getValue = (name, defaultVal = 0) => {
+                const m = getMetric(name);
+                return m && typeof m.value === "number" ? m.value : defaultVal;
+            };
+
+            // --------------- 1) Summary table -----------------
+            const tbody = document.querySelector("#metric-table tbody");
+            tbody.innerHTML = "";
+
+            data.forEach(metric => {
+                const tr = document.createElement("tr");
+
+                const nameCell = document.createElement("td");
+                nameCell.textContent = metric.metric_name;
+
+                const valueCell = document.createElement("td");
+                valueCell.textContent = metric.value;
+
+                tr.appendChild(nameCell);
+                tr.appendChild(valueCell);
+
+                tbody.appendChild(tr);
+            });
+
+            // --------------- 2) Percentage metrics chart -----------------
+            // Decide chart type: bar chart is best for comparing multiple percentages.
+            const percentLabels = [];
+            const percentValues = [];
+
+            // These are naturally percentage-type metrics:
+            const percentMetricNames = [
+                "active_user_ratio_pct",
+                "error_rate_pct",
+                "fallback_rate_pct",
+                "repeat_query_rate_pct"
+            ];
+
+            percentMetricNames.forEach(name => {
+                const m = getMetric(name);
+                if (m) {
+                    percentLabels.push(name);
+                    percentValues.push(m.value);
+                }
+            });
+
+            const percentCtx = document.getElementById("percentMetricsChart").getContext("2d");
+            new Chart(percentCtx, {
+                type: 'bar',
+                data: {
+                    labels: percentLabels,
+                    datasets: [{
+                        label: "Percentage value (%)",
+                        data: percentValues
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: "Percent (%)" }
+                        }
+                    }
+                }
+            });
+
+            // --------------- 3) Behavior metrics chart -----------------
+            // Chart type: bar chart comparing magnitude of metrics like response length, session length.
+            const behaviorLabels = [];
+            const behaviorValues = [];
+
+            const behaviorMetricNames = [
+                "response_length_avg_words", // avg number of words in bot replies
+                "session_length_avg_turns"   // avg number of turns per session
+            ];
+
+            behaviorMetricNames.forEach(name => {
+                const m = getMetric(name);
+                if (m) {
+                    behaviorLabels.push(name);
+                    behaviorValues.push(m.value);
+                }
+            });
+
+            const behaviorCtx = document.getElementById("behaviorMetricsChart").getContext("2d");
+            new Chart(behaviorCtx, {
+                type: 'bar',
+                data: {
+                    labels: behaviorLabels,
+                    datasets: [{
+                        label: "Value",
+                        data: behaviorValues
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: "Value" }
+                        }
+                    }
+                }
+            });
+
+            // --------------- 4) QA Similarity chart -----------------
+            // Chart type: single bar (like a gauge) to show similarity score between 0 and 1.
+            const qaVal = getValue("qa_similarity_avg", 0);
+            const qaCtx = document.getElementById("qaSimilarityChart").getContext("2d");
+
+            new Chart(qaCtx, {
+                type: 'bar',
+                data: {
+                    labels: ["QA Similarity"],
+                    datasets: [{
+                        label: "Similarity (0–1)",
+                        data: [qaVal]
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // horizontal bar like a gauge
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 1,
+                            title: { display: true, text: "Similarity score" }
+                        }
+                    }
+                }
+            });
+        }
+
+        loadDashboard();
+    </script>
+
+</body>
+</html>

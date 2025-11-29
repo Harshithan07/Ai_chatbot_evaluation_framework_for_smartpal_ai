@@ -1,0 +1,22 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment / secrets
+.env
+*.env
+
+# Local data & outputs
+data/
+outputs/
+*.db
+
+# IDE stuff
+.vscode/
+.idea/
+*.iml
