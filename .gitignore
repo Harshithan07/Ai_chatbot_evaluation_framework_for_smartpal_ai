@@ -15,8 +15,56 @@ venv/
 data/
 outputs/
 *.db
+# ------------------------
+# Python bytecode / cache
+# ------------------------
+__pycache__/
+*.py[cod]
+*$py.class
 
-# IDE stuff
+# ------------------------
+# Virtual environments
+# ------------------------
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+
+# ------------------------
+# Environment / secrets
+# ------------------------
+.env
+.env.*
+*.pem
+*.key
+
+# ------------------------
+# IDE / Editor settings
+# ------------------------
 .vscode/
 .idea/
-*.iml
+*.code-workspace
+
+# ------------------------
+# OS junk
+# ------------------------
+.DS_Store
+Thumbs.db
+
+# ------------------------
+# Project-specific stuff
+# ------------------------
+
+# Local outputs / generated files
+outputs/
+*.log
+
+# Local sqlite / demo DBs
+metrics_demo.db
+
+# Local Excel dumps / chat exports
+SmartPal_Chat_*.xlsx
+
+# Jupyter checkpoints (if you add notebooks later)
+.ipynb_checkpoints/
